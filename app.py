@@ -107,6 +107,21 @@ def is_local_or_special_ip(ip):
         ip == '255.255.255.255'
     )
 
+def hostname_from_dnsrr(pkt):
+    dns = pkt["DNS"]
+    for i in range(dns.ancount):
+        dnsrr = dns.an[i]
+        name = dnsrr.rrname
+        data = dnsrr.rdata
+        if isinstance(name, bytes):
+            name = name.decode("UTF-8")
+        if isinstance(data, bytes):
+            data = data.decode("UTF-8")
+        name = name.rstrip(".")
+        data = data.rstrip(".")
+
+        hostname_cache[data] = name
+
 def resolve_hostname(ip):
     if ip in hostname_cache:
         return hostname_cache[ip]
@@ -177,6 +192,10 @@ def geolocate_ip(ip):
 def packet_to_dict(pkt):
     if scapy.IP not in pkt:
         return None
+
+    if pkt.haslayer("UDP") and pkt.haslayer("DNS") and pkt["DNS"].ancount:
+        hostname_from_dnsrr(pkt)
+
     src_ip = pkt[scapy.IP].src
     dst_ip = pkt[scapy.IP].dst
     proto_num = pkt[scapy.IP].proto
