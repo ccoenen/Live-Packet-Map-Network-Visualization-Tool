@@ -136,6 +136,16 @@ def resolve_hostname(ip):
         hostname_cache[ip] = "N/A"
         return "N/A"
 
+def get_hostname_aliases(name_or_ip):
+    aliases = []
+    while name_or_ip:
+       aliases.append(name_or_ip)
+       if name_or_ip in hostname_cache:
+           name_or_ip = hostname_cache[name_or_ip]
+       else:
+           break
+    return aliases
+
 def geolocate_ip(ip):
     if ip in geo_cache:
         return geo_cache[ip]
@@ -145,7 +155,8 @@ def geolocate_ip(ip):
             "isp": "Local Network",
             "lat": None,
             "lon": None,
-            "hostname": resolve_hostname(ip)
+            "hostname": resolve_hostname(ip),
+            "aliases": get_hostname_aliases(ip)
         }
         return geo_cache[ip]
     if geo_reader:
@@ -160,7 +171,8 @@ def geolocate_ip(ip):
                 "isp": isp,
                 "lat": lat,
                 "lon": lon,
-                "hostname": resolve_hostname(ip)
+                "hostname": resolve_hostname(ip),
+                "aliases": get_hostname_aliases(ip)
             }
             log_debug(f"GeoDB: {ip} -> {country} ({isp}) [Host: {geo_cache[ip]['hostname']}]")
             return geo_cache[ip]
@@ -174,7 +186,8 @@ def geolocate_ip(ip):
             "isp": data.get("org", "N/A"),
             "lat": data.get("latitude", None),
             "lon": data.get("longitude", None),
-            "hostname": resolve_hostname(ip)
+            "hostname": resolve_hostname(ip),
+            "aliases": get_hostname_aliases(ip)
         }
         log_debug(f"IPAPI: {ip} -> {geo_cache[ip]['country']} ({geo_cache[ip]['isp']}) [Host: {geo_cache[ip]['hostname']}]")
         return geo_cache[ip]
@@ -185,7 +198,8 @@ def geolocate_ip(ip):
             "isp": "N/A",
             "lat": None,
             "lon": None,
-            "hostname": resolve_hostname(ip)
+            "hostname": resolve_hostname(ip),
+            "aliases": get_hostname_aliases(ip)
         }
         return geo_cache[ip]
 
